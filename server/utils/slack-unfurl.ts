@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { slackEscape } from "./slack-escape";
 
 const BASE = "https://hcbscan.3kh0.net";
 const IMG = `${BASE}/readme.png`;
@@ -128,13 +129,13 @@ const routes: Array<{
       const o = await fetchOrgData(m[1]);
       if (!o) return null;
       const logo = proxyImageUrl(o.logo);
-      const cat = o.category ? ` (${o.category})` : "";
+      const cat = o.category ? ` (${slackEscape(o.category)})` : "";
 
       const header: Block = {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*💳 ${o.name} — Transactions*${cat}\n\n*Balance:* ${money(o.balance)}`,
+          text: `*💳 ${slackEscape(o.name)} — Transactions*${cat}\n\n*Balance:* ${money(o.balance)}`,
         },
       };
       if (logo) {
@@ -154,13 +155,13 @@ const routes: Array<{
       const o = await fetchOrgData(m[1]);
       if (!o) return null;
       const logo = proxyImageUrl(o.logo);
-      const cat = o.category ? ` (${o.category})` : "";
+      const cat = o.category ? ` (${slackEscape(o.category)})` : "";
 
       const header: Block = {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*🏢 ${o.name}*${cat}\n\n*Balance:* ${money(o.balance)}`,
+          text: `*🏢 ${slackEscape(o.name)}*${cat}\n\n*Balance:* ${money(o.balance)}`,
         },
       };
       if (logo) {
@@ -191,7 +192,7 @@ const routes: Array<{
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*👤 ${u.name}*\n\n*Organizations:* ${orgCount}\n*Net Worth:* ${money(u.netWorth)}`,
+          text: `*👤 ${slackEscape(u.name)}*\n\n*Organizations:* ${orgCount}\n*Net Worth:* ${money(u.netWorth)}`,
         },
       };
       if (avatar) {
@@ -214,19 +215,19 @@ const routes: Array<{
       const amtCents = t.amount_cents as number;
       const sign = amtCents < 0 ? "-" : "+";
       const amt = money(Math.abs(amtCents));
-      const memo = (t.memo as string) || "No memo";
+      const memo = slackEscape((t.memo as string) || "No memo");
       const pending = t.pending ? " _(pending)_" : "";
       const orgName = (t.organization?.name as string) || "Unknown";
       const date = t.date as string;
       const user = (t.user?.full_name as string) || null;
       const userPhoto = proxyImageUrl(t.user?.photo as string | null);
 
-      const userLine = user ? `\n*User:* ${user}` : "";
+      const userLine = user ? `\n*User:* ${slackEscape(user)}` : "";
       const header: Block = {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*💰 ${memo}*${pending}\n\n*Amount:* ${sign}${amt}\n*Organization:* ${orgName}${userLine}\n*Date:* ${date}`,
+          text: `*💰 ${memo}*${pending}\n\n*Amount:* ${sign}${amt}\n*Organization:* ${slackEscape(orgName)}${userLine}\n*Date:* ${date}`,
         },
       };
       if (userPhoto) {
@@ -244,7 +245,7 @@ const routes: Array<{
           elements: [
             {
               type: "mrkdwn",
-              text: `${t.type || "Transaction"}`,
+              text: slackEscape((t.type as string) || "Transaction"),
             },
           ],
         },
@@ -267,7 +268,7 @@ const routes: Array<{
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*${label}*\nby *${user}* in *${orgName}*\n<!date^${ts}^{date_short_pretty} at {time}|${a.created_at}>`,
+          text: `*${label}*\nby *${slackEscape(user)}* in *${slackEscape(orgName)}*\n<!date^${ts}^{date_short_pretty} at {time}|${a.created_at}>`,
         },
       };
       if (userPhoto) {
@@ -284,7 +285,7 @@ const routes: Array<{
         const txAmtCents = a.transaction.amount_cents as number;
         const txSign = txAmtCents < 0 ? "-" : "+";
         const txAmt = money(Math.abs(txAmtCents));
-        const txMemo = (a.transaction.memo as string) || "No memo";
+        const txMemo = slackEscape((a.transaction.memo as string) || "No memo");
 
         blocks.push({
           type: "section",

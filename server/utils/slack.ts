@@ -1,3 +1,5 @@
+import { slackEscape } from "./slack-escape";
+
 const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL;
 
 const activityLabels: Record<string, string> = {
@@ -121,13 +123,15 @@ export async function notifyNewActivity(act: {
   const ts = Math.floor(new Date(act.created_at).getTime() / 1000);
 
   const label = activityLabel(act.key);
+  const userText = slackEscape(user);
+  const orgText = slackEscape(org);
   const orgLogo = proxyImageUrl(act.organization?.logo);
 
   const headerBlock: SlackBlock = {
     type: "section",
     text: {
       type: "mrkdwn",
-      text: `*📡 ${label}*\nby *${user}* in *${org}*\n<!date^${ts}^{date_short_pretty} at {time}|${act.created_at}>`,
+      text: `*📡 ${label}*\nby *${userText}* in *${orgText}*\n<!date^${ts}^{date_short_pretty} at {time}|${act.created_at}>`,
     },
   };
 
@@ -147,7 +151,7 @@ export async function notifyNewActivity(act: {
       { style: "currency", currency: "USD" }
     );
     const sign = act.transaction.amount_cents < 0 ? "-" : "+";
-    const memo = act.transaction.memo || "No memo";
+    const memo = slackEscape(act.transaction.memo || "No memo");
 
     blocks.push({
       type: "section",
@@ -169,7 +173,7 @@ export async function notifyNewActivity(act: {
   }
   contextElements.push({
     type: "mrkdwn",
-    text: `${user} - Powered by <https://github.com/3kh0/hcbscan|HCBScan>`,
+    text: `${userText} - Powered by <https://github.com/3kh0/hcbscan|HCBScan>`,
   });
 
   blocks.push(
@@ -190,7 +194,7 @@ export async function notifyNewActivity(act: {
     }
   );
 
-  await sendSlackMessage(`📡 ${label} by ${user} in ${org}`, blocks);
+  await sendSlackMessage(`📡 ${label} by ${userText} in ${orgText}`, blocks);
 }
 
 interface OrgPayload {
@@ -211,7 +215,8 @@ function orgBlocks(
     style: "currency",
     currency: "USD",
   });
-  const cat = org.category ? ` (${org.category})` : "";
+  const name = slackEscape(org.name);
+  const cat = org.category ? ` (${slackEscape(org.category)})` : "";
   const logo = proxyImageUrl(org.logo);
 
   const header: SlackBlock = {
@@ -219,8 +224,8 @@ function orgBlocks(
     text: {
       type: "mrkdwn",
       text: extra
-        ? `*${headline}*\n*${org.name}*${cat}\nBalance: ${bal}\n\n${extra}`
-        : `*${headline}*\n*${org.name}*${cat}\nBalance: ${bal}`,
+        ? `*${headline}*\n*${name}*${cat}\nBalance: ${bal}\n\n${extra}`
+        : `*${headline}*\n*${name}*${cat}\nBalance: ${bal}`,
     },
   };
   if (logo) {
@@ -260,7 +265,7 @@ function orgBlocks(
 export async function notifyOrgFrozen(org: OrgPayload): Promise<void> {
   if (!slackup()) return;
   await sendSlackMessage(
-    `:bangbang: Organization frozen: ${org.name}`,
+    `:bangbang: Organization frozen: ${slackEscape(org.name)}`,
     orgBlocks(
       ":bangbang: Organization Frozen",
       org,
@@ -272,7 +277,7 @@ export async function notifyOrgFrozen(org: OrgPayload): Promise<void> {
 export async function notifyNewOrg(org: OrgPayload): Promise<void> {
   if (!slackup()) return;
   await sendSlackMessage(
-    `🏢 New organization: ${org.name}`,
+    `🏢 New organization: ${slackEscape(org.name)}`,
     orgBlocks("Indexed New Organization", org)
   );
 }
